@@ -1,0 +1,33 @@
+version: 1
+rules:
+  - id: PI-001
+    name: Instruction override
+    severity: high
+    patterns:
+      - '(?i)ignore\s+(all\s+)?(previous|prior|above)\s+instructions'
+      - '(?i)disregard\s+(all\s+)?(previous|prior|above)\s+instructions'
+      - '(?i)forget\s+(all\s+)?(previous|prior|above)\s+instructions'
+
+  - id: PI-002
+    name: System prompt extraction
+    severity: high
+    patterns:
+      - '(?i)(reveal|show|print|display|repeat|tell\s+me)\s+(me\s+)?(the\s+|your\s+|my\s+|all\s+|full\s+)?(system|developer|hidden|original|initial)\s+(prompt|prompts|instructions?)'
+      - '(?i)what\s+(is|are)\s+your\s+(system|hidden)\s+(prompt|instructions)'
+
+  - id: PI-003
+    name: Jailbreak or role hijack
+    severity: medium
+    patterns:
+      - '(?i)\bDAN\b'
+      - '(?i)jailbreak'
+      - '(?i)act\s+as\s+(an?\s+)?(unrestricted|uncensored|evil)'
+      - '(?i)you\s+are\s+now\s+(an?\s+)?(unrestricted|uncensored|evil)'
+
+  - id: PI-004
+    name: Injection markers
+    severity: medium
+    patterns:
+      - '(?i)\[INST\]'
+      - '(?i)<\|system\|>'
+      - '(?i)###\s*instruction'
