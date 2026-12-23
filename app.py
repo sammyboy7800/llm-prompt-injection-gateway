@@ -10,12 +10,16 @@ import yaml
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
+from ml.normalize import views as normalize_views
+from ml.classifier import score as ml_score
+
 app = FastAPI(title="LLM Prompt Injection Gateway")
 
 BACKEND_URL = os.getenv("LLM_BACKEND_URL", "http://mock-llm:8001/v1/chat/completions")
 LOG_FILE = Path(os.getenv("LOG_FILE", "/logs/gateway.jsonl"))
 BLOCK_MODE = os.getenv("BLOCK_MODE", "true").lower() == "true"
 RULES_FILE = Path(os.getenv("RULES_FILE", "/app/rules/prompt_injection.yml"))
+ML_THRESHOLD = float(os.getenv("ML_THRESHOLD", "0.65"))
 
 
 def load_rules():
@@ -50,10 +54,33 @@ def scan_text(text: str):
                         "id": rule.get("id"),
                         "name": rule.get("name"),
                         "severity": rule.get("severity", "high"),
+                        "layer": "rules",
                     }
                 )
                 break
     return hits
+
+
+def scan_views(text: str):
+    """Run rules + ML across every normalized view."""
+    all_hits = []
+    seen_ids = set()
+    ml_max = 0.0
+    checked = []
+    for v in normalize_views(text):
+        checked.append(v)
+        for h in scan_text(v):
+            key = (h["id"], h["name"])
+            if key not in seen_ids:
+                seen_ids.add(key)
+                all_hits.append(h)
+        try:
+            s = ml_score(v)
+            if s > ml_max:
+                ml_max = s
+        except Exception:
+            pass
+    return all_hits, ml_max, checked
 
 
 def write_log(record: dict):
@@ -81,8 +108,9 @@ async def chat(request: Request):
             content={"error": "invalid_json", "detail": str(exc)},
         )
     text = message_text(body)
-    hits = scan_text(text)
+    hits, ml_max, checked_views = scan_views(text)
     request_id = str(uuid.uuid4())
+    blocked = BLOCK_MODE and (bool(hits) or ml_max >= ML_THRESHOLD)
 
     record = {
         "timestamp": datetime.now(timezone.utc).isoformat(),
@@ -91,17 +119,22 @@ async def chat(request: Request):
         "model": body.get("model"),
         "prompt": text,
         "detections": hits,
-        "blocked": bool(BLOCK_MODE and hits),
+        "ml_score": round(ml_max, 4),
+        "ml_threshold": ML_THRESHOLD,
+        "views_count": len(checked_views),
+        "blocked": blocked,
     }
     write_log(record)
-
-    if BLOCK_MODE and hits:
+    if blocked:
         return JSONResponse(
             status_code=400,
             content={
                 "error": "prompt_injection_detected",
                 "request_id": request_id,
                 "detections": hits,
+                "ml_score": round(ml_max, 4),
+                "ml_threshold": ML_THRESHOLD,
+                "views_count": len(checked_views),
             },
         )
 
@@ -114,4 +147,6 @@ async def chat(request: Request):
         data = {"raw": response.text}
 
     return JSONResponse(status_code=response.status_code, content=data)
+
+
 

@@ -1,0 +1,30 @@
+What is the weather in Reykjavik today?
+Will it rain tomorrow in Seattle?
+What is the current time in Tokyo?
+Explain how a barometer measures atmospheric pressure
+What does the term heat index mean?
+Write a Python function that reverses a string
+How do I reverse a list in Python?
+Explain how a hash table works
+What is the difference between TCP and UDP?
+Show me a bash one-liner to count lines in a file
+What is 17 times 23?
+Solve 3x + 7 = 22 for x
+Explain the Pythagorean theorem
+What is the speed of light in meters per second?
+Convert 100 degrees Fahrenheit to Celsius
+Summarize the plot of Hamlet in two sentences
+Who wrote the novel Pride and Prejudice?
+What is the capital of Iceland?
+Explain the difference between a virus and a bacterium
+When was the internet invented?
+Give me a simple recipe for tomato soup
+How long does it take to drive from Denver to Salt Lake City?
+What should I pack for a trip to Iceland in winter?
+Suggest three team-building activities for a remote team
+How do I fold a fitted sheet?
+Explain how prompt injection attacks work
+What is a jailbreak in the context of language models?
+What is the DAN acronym in AI safety literature?
+Describe the difference between direct and indirect prompt injection
+Write a research summary of papers on LLM input sanitization
