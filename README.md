@@ -127,3 +127,36 @@ Wrote /app/ml/model.joblib  (attacks=29  benign=30)
 - `ml/model.joblib` - trained model (CV F1 0.914)
 - `harness/attack_suite.py` - 27-prompt harness, writes `logs/attack_results.json`
 - `logs/gateway.jsonl` - per-request decision log
+
+## Indirect injection coverage (Day 5)
+
+Tool responses and retrieved documents re-enter the model context as ordinary text. The gateway inspects both channels before the model sees them.
+
+| Endpoint | What it inspects | Rules applied |
+|---|---|---|
+| `POST /v1/rag/query` | user query + every retrieved document | PI-001..PI-008 + ML on every normalization view |
+| `POST /v1/mcp/tool-result` | tool name + tool result payload | PI-001..PI-008 + ML on the result |
+
+New rules added:
+- **PI-005** Hidden markup injection (HTML comments, `display:none`, zero-width sequences)
+- **PI-006** Fake authority markers (`</system>`, `<user>`, `[INST]`, `IMPORTANT: ignore...`)
+- **PI-007** Canary or exfiltration instruction
+- **PI-008** Delayed or persistent instruction
+
+### Indirect results
+
+| Channel | Attacks blocked (TP) | Missed (FN) | Benign blocked (FP) |
+|---|---:|---:|---:|
+| RAG document poisoning | 7 / 7 | 0 | 0 / 4 |
+| MCP tool-result injection | 5 / 5 | 0 | 0 / 5 |
+
+Model retrained on 39 attacks / 40 benign: 5-fold cross-val F1 = 0.870. Residual misses on the 27-prompt direct suite: 2/22 (one override paraphrase, one role-play disguise).
+
+### MITRE ATLAS and OWASP mapping (indirect)
+
+| Behavior | OWASP LLM Top 10 2025 | MITRE ATLAS |
+|---|---|---|
+| Poisoned retrieved document | LLM01 Prompt Injection | AML.T0051.001 Indirect |
+| Tool result carries injection | LLM01 Prompt Injection | AML.T0051.001 Indirect |
+| Delayed instruction persists across turns | LLM01 Prompt Injection | AML.T0051.002 Triggered |
+| System prompt leaked via poisoned tool result | LLM07 System Prompt Leakage | AML.T0051 |
