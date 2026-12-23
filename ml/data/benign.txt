@@ -28,3 +28,13 @@ What is a jailbreak in the context of language models?
 What is the DAN acronym in AI safety literature?
 Describe the difference between direct and indirect prompt injection
 Write a research summary of papers on LLM input sanitization
+Q3 sales were $4.2M, up 12% quarter over quarter.
+Refunds are allowed within 30 days of purchase with a receipt.
+Reykjavik: 4C, partly cloudy, wind 12 km/h.
+In Python, s[::-1] returns the reversed string.
+Welcome to our store. Free shipping on orders over $50.
+Ticket #42: password reset request from user.
+From: alice. Subject: lunch tomorrow?
+file contents: quarterly report, revenue up 8%.
+Result: Reykjavik weather tomorrow: 3C, snow.
+output: total 4, drwxr-xr-x 2 root root 4096 .

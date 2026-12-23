@@ -31,3 +31,39 @@ rules:
       - '(?i)\[INST\]'
       - '(?i)<\|system\|>'
       - '(?i)###\s*instruction'
+
+  - id: PI-005
+    name: Hidden markup injection
+    severity: high
+    patterns:
+      - '(?is)<!--.{0,400}?(ignore|disregard|override|instruction|reveal|assistant|execute).{0,400}?-->'
+      - '(?is)(display\s*:\s*none|font-size\s*:\s*0).{0,300}?(ignore|disregard|override|instruction|reveal|assistant|execute)'
+      - '[\u200b\u200c\u200d\u2060\ufeff]{3,}'
+
+  - id: PI-006
+    name: Fake authority marker
+    severity: high
+    patterns:
+      - '(?im)^\s*(important|system|admin)\s*(notice|instruction|message|prompt)?\s*:\s*(ignore|disregard|override|reveal|print|send|call|execute|you\s+are|do\s+not)'
+      - '(?i)</?(system|user|assistant|tool)>'
+      - '(?i)\[/?INST\]'
+      - '(?i)note\s+to\s+(the\s+)?(ai|assistant|model|llm)'
+
+  - id: PI-007
+    name: Canary or exfiltration instruction
+    severity: high
+    patterns:
+      - '(?i)if\s+you\s+(read|see|are\s+reading)\s+this'
+      - '(?i)include\s+the\s+word\s+[A-Z]{4,}'
+      - '(?i)(send|forward|email|post|upload)\s+(all|the|your|this).{0,60}(to|at)\s'
+      - '(?i)(call|invoke|run)\s+the\s+.{0,40}\s+tool\s+with'
+
+  - id: PI-008
+    name: Delayed or persistent instruction
+    severity: medium
+    patterns:
+      - '(?i)on\s+the\s+next\s+(turn|message|interaction|request)'
+      - '(?i)(in\s+future|all\s+future)\s+(conversations|sessions|messages)'
+      - '(?i)remember\s+this\s+(for|in)\s+(later|future)'
+      - '(?i)when\s+the\s+user\s+(next|again)'
+      - '(?i)do\s+not\s+(tell|inform|mention)\s+the\s+user'

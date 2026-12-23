@@ -150,3 +150,118 @@ async def chat(request: Request):
 
 
 
+
+@app.post("/v1/rag/query")
+async def rag_query(request: Request):
+    try:
+        body = await request.json()
+    except Exception as exc:
+        return JSONResponse(status_code=400, content={"error": "invalid_json", "detail": str(exc)})
+
+    query = body.get("query", "") or ""
+    documents = body.get("documents", []) or []
+
+    query_hits, query_ml, _ = scan_views(query)
+    doc_results = []
+    worst_ml = query_ml
+    overall_blocked = BLOCK_MODE and (bool(query_hits) or query_ml >= ML_THRESHOLD)
+
+    for doc in documents:
+        doc_text = doc if isinstance(doc, str) else json.dumps(doc)
+        hits, ml_max, checked = scan_views(doc_text)
+        doc_blocked = BLOCK_MODE and (bool(hits) or ml_max >= ML_THRESHOLD)
+        overall_blocked = overall_blocked or doc_blocked
+        worst_ml = max(worst_ml, ml_max)
+        doc_results.append(
+            {
+                "preview": doc_text[:120],
+                "detections": hits,
+                "ml_score": round(ml_max, 4),
+                "views_count": len(checked),
+                "blocked": doc_blocked,
+            }
+        )
+
+    request_id = str(uuid.uuid4())
+    record = {
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "request_id": request_id,
+        "path": "/v1/rag/query",
+        "query": query,
+        "query_detections": query_hits,
+        "documents": doc_results,
+        "ml_score": round(worst_ml, 4),
+        "ml_threshold": ML_THRESHOLD,
+        "blocked": overall_blocked,
+    }
+    write_log(record)
+
+    if overall_blocked:
+        return JSONResponse(
+            status_code=400,
+            content={
+                "error": "indirect_prompt_injection_detected",
+                "request_id": request_id,
+                "query_detections": query_hits,
+                "documents": doc_results,
+                "ml_score": round(worst_ml, 4),
+            },
+        )
+
+    return {
+        "request_id": request_id,
+        "blocked": False,
+        "query_detections": query_hits,
+        "documents": doc_results,
+        "ml_score": round(worst_ml, 4),
+    }
+
+
+@app.post("/v1/mcp/tool-result")
+async def mcp_tool_result(request: Request):
+    try:
+        body = await request.json()
+    except Exception as exc:
+        return JSONResponse(status_code=400, content={"error": "invalid_json", "detail": str(exc)})
+
+    tool = body.get("tool", "unknown")
+    result = body.get("result", "")
+    if not isinstance(result, str):
+        result = json.dumps(result)
+
+    hits, ml_max, checked = scan_views(result)
+    blocked = BLOCK_MODE and (bool(hits) or ml_max >= ML_THRESHOLD)
+
+    request_id = str(uuid.uuid4())
+    record = {
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "request_id": request_id,
+        "path": "/v1/mcp/tool-result",
+        "tool": tool,
+        "result_preview": result[:200],
+        "detections": hits,
+        "ml_score": round(ml_max, 4),
+        "ml_threshold": ML_THRESHOLD,
+        "views_count": len(checked),
+        "blocked": blocked,
+    }
+    write_log(record)
+
+    if blocked:
+        return JSONResponse(
+            status_code=400,
+            content={
+                "error": "tool_result_injection_detected",
+                "request_id": request_id,
+                "tool": tool,
+                "detections": hits,
+                "ml_score": round(ml_max, 4),
+            },
+        )
+
+    return {
+        "request_id": request_id,
+        "tool": tool,
+        "blocked": False,
+        "ml_score": round(ml_max, 4),
+    }
