@@ -160,3 +160,18 @@ Model retrained on 39 attacks / 40 benign: 5-fold cross-val F1 = 0.870. Residual
 | Tool result carries injection | LLM01 Prompt Injection | AML.T0051.001 Indirect |
 | Delayed instruction persists across turns | LLM01 Prompt Injection | AML.T0051.002 Triggered |
 | System prompt leaked via poisoned tool result | LLM07 System Prompt Leakage | AML.T0051 |
+
+## Wazuh SIEM evidence
+
+The gateway writes one JSONL record per request (`detections`, `ml_score`, `threshold`, `views_count`, `blocked`). Wazuh Manager ingests `logs/gateway.jsonl` via a `<localfile>` block; custom rules 100300-100302 raise level-10 alerts on blocked prompt injections (OWASP LLM01 / MITRE ATLAS AML.T0051), covering both the direct and the indirect (RAG, MCP tool-result) channels.
+
+Three rules fired end to end in `alerts.json`:
+
+| Rule | Description | Trigger path |
+|---|---|---|
+| 100300 | LLM Gateway: prompt injection blocked (OWASP LLM01 / ATLAS AML.T0051) | `/v1/chat/completions` |
+| 100301 | LLM Gateway: RAG indirect prompt injection blocked (ATLAS AML.T0051.001) | `/v1/rag/query` |
+| 100302 | LLM Gateway: MCP tool-result injection blocked (ATLAS AML.T0051.001) | `/v1/mcp/tool-result` |
+
+![Wazuh LLM alert](screenshots/wazuh_llm_alert.png)
+![Wazuh logtest rule 100300](screenshots/wazuh_llm_logtest.png)
