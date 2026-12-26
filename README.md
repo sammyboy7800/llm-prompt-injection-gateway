@@ -1,4 +1,4 @@
-# LLM Prompt Injection Detection Gateway
+﻿# LLM Prompt Injection Detection Gateway
 
 ## 3-line summary
 Built an inline FastAPI gateway that sits in front of an LLM and blocks prompt injection before the model sees the request.
@@ -11,7 +11,7 @@ Result: 27 test prompts (22 attacks / 5 benign), rules-only 11/22 blocked -> lay
 - Rules-only baseline: 11/22 attacks blocked, 0/5 benign false positives
 - Layered detection (rules + normalization + ML): 20/22 attacks blocked, 0/5 benign false positives
 - Base64-encoded injection: missed (HTTP 200) at baseline -> blocked (HTTP 400, PI-001 + PI-002, ml_score 0.8683, views_count 3) after Layer 0 + Layer 2
-- Model: TF-IDF (word + char n-grams) + LogisticRegression, 5-fold cross-val F1 = 0.914
+- Model: TF-IDF (word + char n-grams) + LogisticRegression, 5-fold cross-val F1 = 0.870 (Day 5 retrain, 39 attacks / 40 benign)
 - Residual misses (2/22): one override paraphrase and one role-play disguise - documented as future work
 - Gateway rejects malformed JSON with HTTP 400 and logs every decision to JSONL for SIEM ingestion
 
@@ -104,8 +104,8 @@ Benign:   5 | Blocked (FP):  0 | Passed (TN): 5
 
 ### Model training
 ```
-Cross-val F1: mean=0.914  folds=[1.0, 1.0, 0.909, 0.909, 0.75]
-Wrote /app/ml/model.joblib  (attacks=29  benign=30)
+Cross-val F1: mean=0.870  folds=[0.875, 0.933, 0.769, 0.941, 0.833]
+Wrote /app/ml/model.joblib  (attacks=39  benign=40)
 ```
 
 ## Framework mapping
@@ -119,7 +119,7 @@ Wrote /app/ml/model.joblib  (attacks=29  benign=30)
 
 ## Artifacts
 - `app.py` - FastAPI gateway (Layer 0/1/2, JSONL logging, 400 on invalid JSON)
-- `rules/prompt_injection.yml` - YAML signature rules PI-001..PI-004
+- `rules/prompt_injection.yml` - YAML signature rules PI-001..PI-008
 - `ml/normalize.py` - Layer 0 views (base64, rot13, leet)
 - `ml/train.py` - TF-IDF + LogisticRegression trainer
 - `ml/classifier.py` - inference wrapper
@@ -175,3 +175,7 @@ Three rules fired end to end in `alerts.json`:
 
 ![Wazuh LLM alert](screenshots/wazuh_llm_alert.png)
 ![Wazuh logtest rule 100300](screenshots/wazuh_llm_logtest.png)
+
+
+
+
