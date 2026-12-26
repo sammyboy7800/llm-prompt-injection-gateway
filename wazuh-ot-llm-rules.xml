@@ -1,0 +1,18 @@
+<group name="llm_gateway,">
+  <rule id="100300" level="10">
+    <regex type="pcre2">"blocked":\s*true</regex>
+    <description>LLM Gateway: prompt injection blocked (OWASP LLM01 / ATLAS AML.T0051)</description>
+  </rule>
+
+  <rule id="100301" level="10">
+    <if_sid>100300</if_sid>
+    <regex type="pcre2">"path":\s*"/v1/rag/query"</regex>
+    <description>LLM Gateway: RAG indirect prompt injection blocked (ATLAS AML.T0051.001)</description>
+  </rule>
+
+  <rule id="100302" level="10">
+    <if_sid>100300</if_sid>
+    <regex type="pcre2">"path":\s*"/v1/mcp/tool-result"</regex>
+    <description>LLM Gateway: MCP tool-result injection blocked (ATLAS AML.T0051.001)</description>
+  </rule>
+</group>
