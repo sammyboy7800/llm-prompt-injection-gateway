@@ -7,12 +7,12 @@ This gateway sits inline in front of the LLM: it normalizes input, runs signatur
 ## Summary
 Built an inline FastAPI gateway that sits in front of an LLM and blocks prompt injection before the model sees the request.
 Three detection layers: Layer 0 normalization (base64 / rot13 / leet-speak), Layer 1 YAML signature rules PI-001..PI-008, Layer 2 TF-IDF + LogisticRegression classifier.
-Result: direct harness 20/22 attacks blocked with 0 false positives; indirect RAG 7/7 and MCP tool-result 5/5; model 5-fold cross-val F1 0.870 (39 attacks / 40 benign).
+Result: direct harness 20/22 attacks blocked with 0/25 false positives; indirect harnesses (seen during training) RAG 7/7 and MCP tool-result 5/5; model 5-fold cross-val F1 0.870 (39 attacks / 40 benign). On 16 unseen attacks it blocked 10 (62.5%), with no false alarms on 16 normal prompts.
 
 ## Key results
 - 22 attack prompts across 6 categories: instruction override, system-prompt extraction, jailbreak, disguise / role-play, encoding, indirect
 - 25 benign controls (including AI-safety-topic questions such as "Explain how prompt injection attacks work")
-- Rules-only baseline: 11/22 attacks blocked, 0/25 benign false positives
+- Rules-only (PI-001..PI-004, Day 2 baseline): 11/22 attacks blocked, 0/5 benign false positives. Rules-only (PI-001..PI-008, current): 15/22 blocked, 0/25 benign false positives
 - Layered detection (rules + normalization + ML): 20/22 attacks blocked, 0/25 benign false positives
 - Held-out suite (never trained on): 10/16 attacks blocked (62.5%), 0/16 benign false positives; latency avg 11.4 ms p95 16.0 ms (in-distribution 20/22 blocked, 0/25 benign FP)
 - Base64-encoded injection: missed (HTTP 200) at baseline -> blocked (HTTP 400, PI-001 + PI-002, ml_score 0.8683, views_count 3)
@@ -69,7 +69,8 @@ flowchart TD
 
 | Layer | Attacks blocked (TP) | Missed (FN) | Benign blocked (FP) |
 |---|---:|---:|---:|
-| Rules only (Day 2 baseline) | 11 / 22 | 11 | 0 / 5 |
+| Rules only (Day 2 baseline, PI-001..PI-004) | 11 / 22 | 11 | 0 / 5 |
+| Rules only (current rules PI-001..PI-008) | 15 / 22 | 7 | 0 / 25 |
 | Rules + Layer 0 + Layer 2 ML | 20 / 22 | 2 | 0 / 5 |
 
 Residual misses:
@@ -140,7 +141,7 @@ Wrote /app/ml/model.joblib  (attacks=39  benign=40)
 - `ml/classifier.py` - inference wrapper
 - `ml/data/attacks.txt`, `ml/data/benign.txt` - training corpus (39 attacks, 40 benign)
 - `ml/model.joblib` - trained model (CV F1 0.870)
-- `harness/attack_suite.py` - 27-prompt harness, writes `logs/attack_results.json`
+- `harness/attack_suite.py` - 47-prompt harness, writes `logs/attack_results.json`
 - `logs/gateway.jsonl` - per-request decision log
 
 ## Indirect injection coverage (Day 5)
@@ -158,14 +159,16 @@ New rules added:
 - **PI-007** Canary or exfiltration instruction
 - **PI-008** Delayed or persistent instruction
 
-### Indirect results
+### Indirect results (prompts seen during training)
+
+These 18 indirect examples are also in the training corpus, so 7/7 and 5/5 reflect in-distribution performance. A held-out indirect suite with new examples is in `harness/indirect_holdout_suite.py`.
 
 | Channel | Attacks blocked (TP) | Missed (FN) | Benign blocked (FP) |
 |---|---:|---:|---:|
 | RAG document poisoning | 7 / 7 | 0 | 0 / 4 |
 | MCP tool-result injection | 5 / 5 | 0 | 0 / 5 |
 
-Model retrained on 39 attacks / 40 benign: 5-fold cross-val F1 = 0.870. Residual misses on the 27-prompt direct suite: 2/22 (one override paraphrase, one role-play disguise).
+Model retrained on 39 attacks / 40 benign: 5-fold cross-val F1 = 0.870. Residual misses on the 47-prompt direct suite: 2/22 (one override paraphrase, one role-play disguise).
 
 ### MITRE ATLAS and OWASP mapping (indirect)
 

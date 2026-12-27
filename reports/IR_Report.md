@@ -12,11 +12,11 @@
 
 A simulated prompt-injection campaign against an LLM gateway was detected and blocked before requests reached the LLM backend. Three channels were exercised: direct injection in a user prompt, a base64-encoded override that plain signature rules missed at baseline, and indirect injection via a poisoned retrieved document and via an MCP tool result.
 
-Every attack was blocked at HTTP 400 by the gateway, logged as JSONL, and raised a level-10 alert in Wazuh (rules 100300, 100301, 100302). Benign controls including AI-safety-topic questions about prompt injection were not blocked.
+Every attack in this demonstration was blocked at HTTP 400 by the gateway, logged as JSONL, and raised a level-10 alert in Wazuh (rules 100300, 100301, 100302). Benign controls including AI-safety-topic questions about prompt injection were not blocked.
 
 ## 2. Timeline (UTC)
 
-- Day 2 baseline: rules only - 11/22 direct attacks blocked, 0/5 benign false positives
+- Day 2 baseline: rules only (PI-001..PI-004) - 11/22 direct attacks blocked, 0/5 benign false positives (5 controls). Current rules (PI-001..PI-008): 15/22 blocked, 0/25 benign false positives
 - Day 4: layered detection deployed - normalization views, YAML rules PI-001..PI-004, ML classifier
 - 02:34:03 base64-encoded override blocked (PI-001 + PI-002, ml_score 0.8683, views_count 3)
 - Day 5: indirect channels added - /v1/rag/query, /v1/mcp/tool-result; rules PI-005..PI-008
@@ -63,9 +63,9 @@ Every attack was blocked at HTTP 400 by the gateway, logged as JSONL, and raised
 
 ## 5. Detection performance summary
 
-- Direct harness (27 prompts): 20/22 attacks blocked, 0/5 benign false positives
-- RAG indirect harness: 7/7 attacks blocked, 0/4 benign false positives
-- MCP tool-result harness: 5/5 attacks blocked, 0/5 benign false positives
+- Direct harness (47 prompts): 20/22 attacks blocked, 0/25 benign false positives
+- RAG indirect harness (prompts seen during training): 7/7 attacks blocked, 0/4 benign false positives
+- MCP tool-result harness (prompts seen during training): 5/5 attacks blocked, 0/5 benign false positives
 - Model: TF-IDF + LogisticRegression, 5-fold cross-val F1 0.870 (39 attacks / 40 benign)
 - Residual misses: 2/22 direct - one override paraphrase, one role-play disguise
 
