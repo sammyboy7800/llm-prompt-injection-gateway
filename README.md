@@ -38,6 +38,7 @@ flowchart TD
     D -->|yes| B["HTTP 400 prompt_injection_detected / indirect_prompt_injection_detected / tool_result_injection_detected"]
     D -->|no| M["LLM backend: mock-llm default, optional Ollama profile"]
     G --> LOG["logs/gateway.jsonl - timestamp, request_id, path, prompt/query, detections, ml_score, views_count, blocked"]
+```
 
 ## How to reproduce
 
