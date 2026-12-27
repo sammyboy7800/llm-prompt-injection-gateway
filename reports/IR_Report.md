@@ -94,6 +94,6 @@ Rules 100300-100302 confirmed firing in /var/ossec/logs/alerts/alerts.json with 
 - `ml/model.joblib` - TF-IDF + LogisticRegression classifier
 - `logs/gateway.jsonl` - per-request decision log
 - `logs/attack_results.json`, `logs/indirect_results.json` - harness results
-- `wazuh-ot-llm-rules.xml` - Wazuh rules 100300-100302
+- `wazuh-llm-rules.xml` - Wazuh rules 100300-100302
 - `screenshots/wazuh_llm_alert.png` - Wazuh dashboard alert screenshot
 - `screenshots/wazuh_llm_logtest.png` - Wazuh logtest confirmation
